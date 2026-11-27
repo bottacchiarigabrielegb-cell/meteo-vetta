@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meteo di vetta</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2a5ac8">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root{--g:#e5f4e4;--y:#f9eeda;--r:#fbebeb;--n:#f0efec;--b:#ccc}
+  *{box-sizing:border-box}
+  body{font-family:system-ui,sans-serif;margin:0;padding:12px;font-size:15px;line-height:1.4;color:#222;max-width:760px}
+  h1{font-size:19px;margin:0 0 8px} h2{font-size:16px;margin:18px 0 6px}
+  label{display:block;font-size:13px;color:#555;margin-top:6px}
+  input,select,button{font-size:15px;padding:6px;width:100%}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  button{margin-top:10px;cursor:pointer}
+  .small{font-size:12px;color:#666}
+  table{border-collapse:collapse;width:100%;font-size:13px;margin-top:6px}
+  td,th{border:1px solid var(--b);padding:4px;vertical-align:top;text-align:left}
+  .l0{background:var(--g)}.l1{background:var(--y)}.l2{background:var(--r)}.ln{background:var(--n)}
+  .verdict{padding:10px;border-radius:6px;font-size:17px;font-weight:600;margin-top:8px}
+  .warn{border-left:4px solid #c60;padding:6px 8px;background:#f9ece7;margin:8px 0;font-size:13px}
+  ul{margin:4px 0;padding-left:20px}
+  #map{height:260px;margin-top:8px;border:1px solid var(--b)}
+  canvas{width:100%;height:220px;display:block;margin-top:6px}
+  .best{padding:8px;border:1px solid var(--b);border-radius:6px;margin-top:8px}
+</style>
+</head>
+<body>
+<h1>Meteo di vetta</h1>
+
+<label>Punto salvato</label>
+<select id="saved"></select>
+<div class="row">
+  <div><label>Nome</label><input id="name"></div>
+  <div><label>Quota reale (m)</label><input id="alt" type="number" step="1"></div>
+</div>
+<div class="row">
+  <div><label>Latitudine</label><input id="lat" type="number" step="0.0001"></div>
+  <div><label>Longitudine</label><input id="lon" type="number" step="0.0001"></div>
+</div>
+<div id="map"></div>
+<div class="small" id="mapNote">Tocca la mappa per scegliere il punto: la quota viene proposta dal modello del terreno a 90 m e va controllata.</div>
+<div class="row">
+  <button id="gps">Usa la mia posizione</button>
+  <button id="demAlt">Quota dal terreno</button>
+</div>
+<div class="row">
+  <button id="savePt">Salva punto</button>
+  <button id="delPt">Elimina punto</button>
+</div>
+<div class="row">
+  <button id="exportPts">Esporta punti</button>
+  <button id="importPts">Importa punti</button>
+</div>
+
+<div class="row3">
+  <div><label>Giorno</label><input id="day" type="date"></div>
+  <div><label>Dalle (ora locale)</label><input id="h1" type="number" min="0" max="23" value="9"></div>
+  <div><label>Alle, discesa compresa</label><input id="h2" type="number" min="1" max="24" value="16"></div>
+</div>
+<label>Profilo</label>
+<select id="profile">
+  <option value="p1">Senza neve</option>
+  <option value="p2">Neve o alta montagna (abbigliamento e attrezzatura adeguati)</option>
+</select>
+<button id="go">Calcola previsione</button>
+<div id="status" class="small"></div>
+<div id="out"></div>
+
+<script>
+"use strict";
+/* ---------- Configurazione ---------- */
+const DEFAULT_POINTS = [
+  {name:"Monte Vettore", lat:42.82510, lon:13.27440, alt:2476},
+  {name:"Cima del Redentore", lat:42.82542, lon:13.25505, alt:2448},
+  {name:"Monte Bove Sud", lat:42.91417, lon:13.19889, alt:2169},
+  {name:"Monte Bove Nord", lat:42.93513, lon:13.19085, alt:2112}
+];
+const PROFILES = {
+  p1:{label:"Senza neve", wind:[30,50], gust:[45,65], chill:[-5,-15], storm:[0.10,0.30], precip:[0.20,0.50], frac:0.30},
+  p2:{label:"Neve o alta montagna", wind:[25,40], gust:[40,55], chill:[-10,-20], storm:[0.10,0.20], precip:[0.10,0.30], frac:0.20}
+};
+const DET_MODELS = [
+  {id:"italia_meteo_arpae_icon_2i", label:"ICON-2I"},
+  {id:"chmi_aladin_seamless", label:"ALADIN"},
+  {id:"icon_d2", label:"ICON-D2"},
+  {id:"meteoswiss_icon_ch2", label:"ICON-CH2"}
+];
+const ENS_MODELS = [
+  {id:"icon_eu", label:"ICON-EU-EPS"},
+  {id:"ecmwf_ifs025", label:"ECMWF ENS"},
+  {id:"icon_d2", label:"ICON-D2-EPS"}
+];
+const LEVELS = [850, 700, 600, 500];
+const LEVEL_VARS = LEVELS.flatMap(l => [`temperature_${l}hPa`, `wind_speed_${l}hPa`, `geopotential_height_${l}hPa`]);
+const DET_VARS = ["temperature_2m","wind_speed_10m","wind_gusts_10m","precipitation","snowfall","snow_depth",
+  "freezing_level_height","cape","weather_code","wind_direction_10m","cloud_cover_low", ...LEVEL_VARS,
+  ...LEVELS.flatMap(l => [`wind_direction_${l}hPa`, `relative_humidity_${l}hPa`])];
+const ENS_VARS = ["temperature_2m","wind_speed_10m","wind_gusts_10m","precipitation","snowfall","snow_depth",
+  "cape","weather_code", ...LEVEL_VARS];
+const PARAMS = [
+  {key:"wind", label:"Vento medio", unit:"km/h"},
+  {key:"gust", label:"Raffiche", unit:"km/h"},
+  {key:"chill", label:"Temperatura percepita", unit:"°C"},
+  {key:"storm", label:"Temporali", unit:""},
+  {key:"precip", label:"Pioggia o neve ≥ 1 mm/h", unit:""}
+];
+const LEVEL_NAMES = ["verde", "giallo", "rosso"];
+
+/* ---------- Utilità ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt = (v, d = 0) => v === null || v === undefined || !isFinite(v) ? "–" : Number(v).toFixed(d).replace(".", ",");
+const store = {
+  get(k, def){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch { return def; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage non disponibile */ } }
+};
+
+async function getJSON(url, tries = 3){
+  let last = "";
+  for (let k = 1; k <= tries; k++) {
+    try {
+      const r = await fetch(url, {cache: "no-store"});
+      const j = await r.json().catch(() => null);
+      if (!r.ok || !j) return {error: (j && j.reason) || ("HTTP " + r.status), url: String(url)};
+      return {data: j};
+    } catch (e) {
+      last = e.message;
+      if (k < tries) await new Promise(res => setTimeout(res, 1500 * k));
+    }
+  }
+  return {error: "rete non raggiungibile (" + last + ")", url: String(url), network: true};
+}
+
+function omURL(base, p, model, vars, extra = {}){
+  const u = new URL(base);
+  u.search = new URLSearchParams({latitude: p.lat, longitude: p.lon, elevation: p.alt, models: model,
+    hourly: vars.join(","), timezone: "auto", wind_speed_unit: "kmh", forecast_days: 7, ...extra}).toString();
+  return u;
+}
+
+const memberKey = (v, m) => m === 0 ? v : `${v}_member${String(m).padStart(2, "0")}`;
+const val = (h, key, i) => { const a = h[key]; return a && a[i] !== null && a[i] !== undefined ? a[i] : null; };
+
+/* Valore alla quota del punto, interpolato tra i livelli di pressione per geopotenziale. */
+function atAltitude(h, i, varName, member, alt){
+  const pts = [];
+  for (const l of LEVELS) {
+    const z = val(h, memberKey(`geopotential_height_${l}hPa`, member), i);
+    const v = val(h, memberKey(`${varName}_${l}hPa`, member), i);
+    if (z !== null && v !== null) pts.push([z, v]);
+  }
+  if (pts.length < 2) return null;
+  pts.sort((a, b) => a[0] - b[0]);
+  if (alt <= pts[0][0] || alt >= pts[pts.length - 1][0]) return null; // fuori dai livelli: niente estrapolazione
+  for (let k = 0; k < pts.length - 1; k++) {
+    const [z1, v1] = pts[k], [z2, v2] = pts[k + 1];
+    if (alt >= z1 && alt <= z2) return v1 + (v2 - v1) * (alt - z1) / (z2 - z1);
+  }
+  return null;
+}
+
+/* Wind chill, formula di Environment Canada (°C, km/h). */
+function windChill(t, v){
+  if (t === null || v === null) return null;
+  if (t > 10 || v < 4.8) return t;
+  const p = Math.pow(v, 0.16);
+  return 13.12 + 0.6215 * t - 11.37 * p + 0.3965 * t * p;
+}
+
+/* Valori derivati per un'ora e un membro. */
+const COMPASS = ["N","NE","E","SE","S","SO","O","NO"];
+const compass = d => d === null ? "–" : COMPASS[Math.round(((d % 360) + 360) % 360 / 45) % 8];
+
+/* Direzione in quota: livello più vicino alla quota del punto (la direzione non si interpola linearmente). */
+function dirAtAltitude(h, i, alt){
+  let best = null;
+  for (const l of LEVELS) {
+    const z = val(h, `geopotential_height_${l}hPa`, i), d = val(h, `wind_direction_${l}hPa`, i);
+    if (z !== null && d !== null && (!best || Math.abs(z - alt) < best.dz)) best = {d, dz: Math.abs(z - alt)};
+  }
+  return best ? best.d : val(h, "wind_direction_10m", i);
+}
+
+/* Sintesi informativa per la finestra: direzione del vento e ore con la cima probabilmente nelle nubi.
+   Nessuna soglia approvata: non entra nel colore. Nube = umidità in quota >= 95% [INFERENZA]. */
+function infoWindow(src, p, day, h1, h2){
+  const h = src.data.hourly, idx = windowIndices(h.time, day, h1, h2).filter(i => val(h, "temperature_2m", i) !== null);
+  if (!idx.length) return null;
+  const dirs = idx.map(i => dirAtAltitude(h, i, p.alt)).filter(d => d !== null);
+  let cloud = 0, cloudKnown = 0;
+  for (const i of idx) {
+    const rh = atAltitude(h, i, "relative_humidity", 0, p.alt);
+    if (rh !== null) { cloudKnown++; if (rh >= 95) cloud++; }
+  }
+  const counts = {};
+  dirs.forEach(d => { const c = compass(d); counts[c] = (counts[c] || 0) + 1; });
+  const main = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+  return {dir: main ? main[0] : "–", cloud, cloudKnown, hours: idx.length};
+}
+
+function derive(h, i, member, alt){
+  const tLev = atAltitude(h, i, "temperature", member, alt);
+  const wLev = atAltitude(h, i, "wind_speed", member, alt);
+  const t = tLev ?? val(h, memberKey("temperature_2m", member), i); // 2 m già riportata alla quota da Open-Meteo
+  const wind = wLev ?? val(h, memberKey("wind_speed_10m", member), i);
+  const g10 = val(h, memberKey("wind_gusts_10m", member), i);
+  const gust = g10 === null && wind === null ? null : Math.max(g10 ?? -1, wind ?? -1);
+  const code = val(h, memberKey("weather_code", member), i);
+  const cape = val(h, memberKey("cape", member), i);
+  const pr = val(h, memberKey("precipitation", member), i);
+  const storm = code === null && cape === null ? null : ((code !== null && code >= 95) || (cape !== null && cape >= 500 && (pr ?? 0) > 0));
+  return {t, wind, gust, chill: windChill(t, wind), storm, precip: pr === null ? null : pr >= 1,
+    levels: wLev !== null};
+}
+
+function levelFor(param, value, prof){
+  if (value === null) return null;
+  const th = prof[param];
+  if (param === "chill") return value <= th[1] ? 2 : value <= th[0] ? 1 : 0;
+  return value >= th[1] ? 2 : value >= th[0] ? 1 : 0;
+}
+
+function fracLevel(param, frac, prof){
+  const th = prof[param];
+  return frac >= th[1] ? 2 : frac >= th[0] ? 1 : 0;
+}
+
+/* ---------- Valutazione ---------- */
+function windowIndices(times, day, h1, h2){
+  const idx = [];
+  times.forEach((t, i) => {
+    if (t.slice(0, 10) !== day) return;
+    const hr = Number(t.slice(11, 13));
+    if (hr >= h1 && hr < h2) idx.push(i);
+  });
+  return idx;
+}
+
+function evalDeterministic(src, p, prof, day, h1, h2){
+  const h = src.data.hourly, idx = windowIndices(h.time, day, h1, h2);
+  if (!idx.some(i => val(h, "temperature_2m", i) !== null)) return null; // fuori orizzonte
+  const res = {};
+  for (const par of PARAMS) res[par.key] = {level: null, value: null, hour: null};
+  let usedLevels = false;
+  for (const i of idx) {
+    const d = derive(h, i, 0, p.alt);
+    usedLevels ||= d.levels;
+    for (const par of ["wind", "gust", "chill"]) {
+      const lv = levelFor(par, d[par], prof);
+      const r = res[par];
+      const worse = par === "chill" ? (d[par] !== null && (r.value === null || d[par] < r.value)) : (d[par] !== null && (r.value === null || d[par] > r.value));
+      if (worse) { r.value = d[par]; r.hour = h.time[i]; r.level = lv; }
+    }
+    for (const par of ["storm", "precip"]) {
+      if (d[par] === null) continue;
+      const r = res[par];
+      // modello singolo: un segnale vale al massimo giallo
+      const lv = d[par] ? 1 : 0;
+      if (r.level === null || lv > r.level) { r.level = lv; r.value = d[par] ? "sì" : "no"; r.hour = h.time[i]; }
+    }
+  }
+  if (!usedLevels) for (const k of ["wind", "chill"]) res[k].level = null;
+  return {res, usedLevels};
+}
+
+function evalEnsemble(src, p, prof, day, h1, h2){
+  const h = src.data.hourly, idx = windowIndices(h.time, day, h1, h2);
+  if (!idx.some(i => val(h, "temperature_2m", i) !== null)) return null; // fuori orizzonte
+  const members = [0];
+  for (let m = 1; m < 100; m++) { if (h[memberKey("temperature_2m", m)]) members.push(m); else break; }
+  const n = members.length;
+  const res = {};
+  for (const par of PARAMS) res[par.key] = {level: null, frac: null, hour: null, detail: ""};
+  let usedLevels = false;
+  for (const i of idx) {
+    const ds = members.map(m => derive(h, i, m, p.alt));
+    usedLevels ||= ds.some(d => d.levels);
+    for (const par of ["wind", "gust", "chill"]) {
+      const vals = ds.map(d => d[par]).filter(v => v !== null);
+      if (!vals.length) continue;
+      const th = prof[par];
+      const cmp = par === "chill" ? (v, t) => v <= t : (v, t) => v >= t;
+      const fRed = vals.filter(v => cmp(v, th[1])).length / vals.length;
+      const fYel = vals.filter(v => cmp(v, th[0])).length / vals.length;
+      const lv = fRed >= prof.frac ? 2 : fYel >= prof.frac ? 1 : 0;
+      const shown = lv === 2 ? fRed : fYel;
+      const r = res[par];
+      if (r.level === null || lv > r.level || (lv === r.level && shown > r.frac)) {
+        const sorted = [...vals].sort((a, b) => a - b);
+        const med = sorted[Math.floor(sorted.length / 2)];
+        r.level = lv; r.frac = shown; r.hour = h.time[i];
+        r.detail = `mediana ${fmt(med)}; oltre ${fmt(th[0])}: ${Math.round(fYel * 100)}%, oltre ${fmt(th[1])}: ${Math.round(fRed * 100)}%`;
+      }
+    }
+    for (const par of ["storm", "precip"]) {
+      const vals = ds.map(d => d[par]).filter(v => v !== null);
+      if (!vals.length) continue;
+      const frac = vals.filter(Boolean).length / vals.length;
+      const lv = fracLevel(par, frac, prof);
+      const r = res[par];
+      if (r.level === null || frac > r.frac) { r.level = lv; r.frac = frac; r.hour = h.time[i]; r.detail = `${Math.round(frac * 100)}% dei membri`; }
+    }
+  }
+  if (!usedLevels) for (const k of ["wind", "chill"]) { res[k].level = null; if (res[k].detail) res[k].detail = "a 10 m, escluso: " + res[k].detail; }
+  return {res, n, usedLevels};
+}
+
+function snowInfo(det, day, h1){
+  const h = det.data.hourly, start = h.time.findIndex(t => t.slice(0, 10) === day && Number(t.slice(11, 13)) >= h1);
+  if (start < 0) return null;
+  const sumBack = hours => {
+    let s = 0, ok = false;
+    for (let i = Math.max(0, start - hours); i < start; i++) { const v = val(h, "snowfall", i); if (v !== null) { s += v; ok = true; } }
+    return ok ? s : null;
+  };
+  const sumFwd = hours => {
+    let s = 0, ok = false;
+    for (let i = start; i < Math.min(h.time.length, start + hours); i++) { const v = val(h, "snowfall", i); if (v !== null) { s += v; ok = true; } }
+    return ok ? s : null;
+  };
+  const daily = det.data.daily || {};
+  const di = (daily.time || []).indexOf(day);
+  return {
+    fresh24: sumBack(24), fresh72: sumBack(72), next: sumFwd(24),
+    depth: val(h, "snow_depth", start), fl: val(h, "freezing_level_height", start),
+    sunrise: di >= 0 ? daily.sunrise[di] : null, sunset: di >= 0 ? daily.sunset[di] : null
+  };
+}
+
+function confidence(levels, leadH){
+  if (leadH > 72) return {label: "bassa: oltre 3 giorni vale solo come tendenza", cls: "ln"};
+  const vs = levels.filter(v => v !== null);
+  if (vs.length < 2) return {label: "bassa: una sola fonte", cls: "ln"};
+  const spread = Math.max(...vs) - Math.min(...vs);
+  if (spread === 0 && leadH <= 48) return {label: "alta: le fonti concordano", cls: "ln"};
+  if (spread <= 1) return {label: "media: le fonti differiscono di un livello", cls: "ln"};
+  return {label: "bassa: le fonti divergono", cls: "ln"};
+}
+
+/* ---------- Esecuzione ---------- */
+async function run(){
+  const p = currentPoint();
+  if (!p) { $("status").textContent = "Inserisci coordinate e quota valide."; return; }
+  const day = $("day").value, h1 = Number($("h1").value), h2 = Number($("h2").value);
+  if (!day || !(h2 > h1)) { $("status").textContent = "Controlla giorno e orari."; return; }
+  const prof = PROFILES[$("profile").value];
+  $("go").disabled = true;
+  $("status").textContent = "Scarico i modelli…";
+
+  // Richieste una alla volta: sulle reti mobili molte richieste parallele possono fallire insieme.
+  const detRes = [], ensRes = [];
+  for (const m of DET_MODELS) {
+    $("status").textContent = "Scarico " + m.label + "…";
+    detRes.push({...m, ...await getJSON(omURL("https://api.open-meteo.com/v1/forecast", p, m.id, DET_VARS, {past_days: 3, daily: "sunrise,sunset"}))});
+  }
+  for (const m of ENS_MODELS) {
+    $("status").textContent = "Scarico " + m.label + "…";
+    ensRes.push({...m, ...await getJSON(omURL("https://ensemble-api.open-meteo.com/v1/ensemble", p, m.id, ENS_VARS, {forecast_days: 5}))});
+  }
+  $("status").textContent = "Scarico le osservazioni delle stazioni…";
+  const obs = await fetchObservations(p);
+  const result = {point: p, day, h1, h2, profile: $("profile").value, fetched: new Date().toISOString(), det: detRes, ens: ensRes, obs};
+  store.set("lastResult", result);
+  render(result);
+  $("go").disabled = false;
+}
+
+function render(R){
+  const p = R.point, prof = PROFILES[R.profile];
+  const leadH = (new Date(`${R.day}T${String(R.h1).padStart(2, "0")}:00`) - new Date()) / 3600e3;
+  const dets = R.det.filter(s => s.data).map(s => ({s, e: evalDeterministic(s, p, prof, R.day, R.h1, R.h2)})).filter(x => x.e);
+  const enss = R.ens.filter(s => s.data).map(s => ({s, e: evalEnsemble(s, p, prof, R.day, R.h1, R.h2)})).filter(x => x.e);
+  const fetched = new Date(R.fetched).toLocaleString("it-IT");
+  let html = `<h2>${esc(p.name)}, ${fmt(p.alt)} m · ${esc(R.day.split("-").reverse().join("/"))} ${R.h1}–${R.h2}</h2>
+    <div class="small">Profilo: ${esc(prof.label)} · scaricato il ${esc(fetched)} · anticipo ${fmt(leadH)} ore</div>`;
+
+  const hiRes = dets.filter(x => x.s.id !== "meteoswiss_icon_ch2" || dets.length === 1);
+  if (!dets.length || !enss.length) {
+    html += `<div class="verdict ln">Nessun esito: servono almeno un modello ad alta risoluzione e un ensemble con dati per questa finestra.</div>`;
+  } else {
+    const rows = [];
+    let worst = 0, worstPar = null;
+    const reasons = [];
+    const allLevels = [];
+    for (const par of PARAMS) {
+      const cells = [];
+      const lvls = [];
+      for (const x of dets) {
+        const r = x.e.res[par.key];
+        lvls.push(r.level);
+        const v = typeof r.value === "number" ? fmt(r.value) + " " + par.unit + (!x.e.usedLevels && (par.key === "wind" || par.key === "chill") ? " (a 10 m, escluso)" : "") : (r.value ?? "–");
+        cells.push(`<td class="${r.level === null ? "ln" : "l" + r.level}">${esc(v)}${r.hour ? `<br><span class="small">${esc(r.hour.slice(11, 16))}</span>` : ""}</td>`);
+      }
+      for (const x of enss) {
+        const r = x.e.res[par.key];
+        lvls.push(r.level);
+        cells.push(`<td class="${r.level === null ? "ln" : "l" + r.level}">${esc(r.detail || "–")}${r.hour ? `<br><span class="small">${esc(r.hour.slice(11, 16))}</span>` : ""}</td>`);
+      }
+      const ensLv = enss.map(x => x.e.res[par.key].level).filter(v => v !== null);
+      const detLv = dets.map(x => x.e.res[par.key].level).filter(v => v !== null);
+      const lv = Math.max(-1, ...ensLv, ...detLv);
+      if (lv > worst) { worst = lv; worstPar = par.label; }
+      if (lv >= 1) {
+        const why = [];
+        for (const x of dets) { const r = x.e.res[par.key];
+          if (r.level === lv) why.push(`${x.s.label} ${typeof r.value === "number" ? fmt(r.value) + " " + par.unit : "segnala " + par.label.toLowerCase()} alle ${r.hour.slice(11, 16)}`); }
+        for (const x of enss) { const r = x.e.res[par.key];
+          if (r.level === lv) why.push(`${x.s.label} ${r.detail} alle ${r.hour.slice(11, 16)}`); }
+        reasons.push({lv, text: `${par.label} ${LEVEL_NAMES[lv]}: ${why.join("; ")}`});
+      }
+      allLevels.push(...lvls);
+      rows.push(`<tr><th class="${lv < 0 ? "ln" : "l" + lv}">${esc(par.label)}<br><span class="small">${lv < 0 ? "senza dati" : LEVEL_NAMES[lv]}</span></th>${cells.join("")}</tr>`);
+    }
+    const conf = confidence(allLevels, leadH);
+    const word = ["Condizioni nei limiti del profilo", "Attenzione", "Rinuncia consigliata"][worst];
+    reasons.sort((a, b) => b.lv - a.lv);
+    html += `<div class="verdict l${worst}">${esc(word)}${worstPar ? " · " + esc(worstPar) : ""}</div>
+      <div class="small"><b>Perché:</b> ${reasons.length ? reasons.map(r => esc(r.text)).join(".<br>") + "." : `tutte le fonti restano sotto le soglie gialle del profilo ${esc(prof.label.toLowerCase())}.`}</div>
+      <div class="small">Confidenza ${esc(conf.label)}. Esito non verificato con osservazioni: le percentuali dei membri sono probabilità grezze.</div>`;
+    if (R.profile === "p2" || dets.some(x => (snowInfo(x.s, R.day, R.h1)?.depth ?? 0) > 0))
+      html += `<div class="warn">Solo meteo: valanghe e terreno non valutati. Consulta il <a href="https://bollettini.aineva.it" target="_blank" rel="noopener">bollettino AINEVA</a> o <a href="https://meteomont.carabinieri.it/home" target="_blank" rel="noopener">Meteomont</a>.</div>`;
+    html += `<table><tr><th>Parametro</th>${dets.map(x => `<th>${esc(x.s.label)}</th>`).join("")}${enss.map(x => `<th>${esc(x.s.label)} (${x.e.n})</th>`).join("")}</tr>${rows.join("")}</table>
+      <div class="small">Ora peggiore della finestra. Raffica = maggiore tra raffica a 10 m e vento medio in quota. Un singolo modello che segnala temporale o pioggia vale al massimo giallo.</div>`;
+
+    const snSrc = dets.find(x => snowInfo(x.s, R.day, R.h1)?.next !== null) || dets[0];
+    const sn = snowInfo(snSrc.s, R.day, R.h1);
+    if (sn) html += `<h2>Neve e luce (${esc(snSrc.s.label)})</h2><ul>
+      <li>Neve fresca prima della finestra: ${fmt(sn.fresh24, 1)} cm in 24 h, ${fmt(sn.fresh72, 1)} cm in 72 h</li>
+      <li>Neve prevista nelle 24 h dall'inizio: ${fmt(sn.next, 1)} cm</li>
+      <li>Neve al suolo del modello: ${sn.depth === null ? "–" : fmt(sn.depth * 100) + " cm"} (valore di cella, non del pendio)</li>
+      <li>Zero termico: ${sn.fl === null ? "–" : fmt(sn.fl) + " m"}</li>
+      <li>Alba ${esc(sn.sunrise ? sn.sunrise.slice(11, 16) : "–")}, tramonto ${esc(sn.sunset ? sn.sunset.slice(11, 16) : "–")}</li></ul>`;
+
+    const infos = dets.map(x => ({x, info: infoWindow(x.s, p, R.day, R.h1, R.h2)})).filter(o => o.info);
+    if (infos.length) html += `<h2>Vento e nubi in vetta</h2><table><tr><th>Modello</th><th>Direzione prevalente</th><th>Ore con cima nelle nubi</th></tr>${infos.map(o =>
+      `<tr><td>${esc(o.x.s.label)}</td><td>da ${esc(o.info.dir)}</td><td>${o.info.cloudKnown ? `${o.info.cloud} su ${o.info.hours}` : "–"}</td></tr>`).join("")}</table>
+      <div class="small">Informativo, non entra nel colore. Direzione dal livello di pressione più vicino alla quota; nube stimata con umidità in quota ≥ 95% [stima da verificare].</div>`;
+    html += hourlySection(R, prof, dets, enss);
+
+    const notes = [];
+    for (const x of [...dets, ...enss]) if (!x.e.usedLevels) notes.push(`${x.s.label}: livelli di pressione non disponibili. Il vento a 10 m sul terreno smussato del modello sottostima la cima, quindi vento medio e temperatura percepita di questa fonte non decidono il colore.`);
+    if (notes.length) html += `<div class="small"><b>Note:</b><ul>${notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul></div>`;
+  }
+  const horizon = [...R.det, ...R.ens].filter(s => s.data && s.data.hourly).map(s => {
+    const h = s.data.hourly, t = h.time; let last = null;
+    for (let i = t.length - 1; i >= 0; i--) if (val(h, "temperature_2m", i) !== null) { last = t[i]; break; }
+    return last ? `${s.label} fino al ${last.slice(8, 10)}/${last.slice(5, 7)} ${last.slice(11, 16)}` : null;
+  }).filter(Boolean);
+  if (horizon.length) html += `<div class="small"><b>Dati disponibili:</b> ${esc(horizon.join("; "))}. Open-Meteo non indica l'ora della corsa nella risposta: per controllarla vedi la <a href="https://open-meteo.com/en/docs/model-updates" target="_blank" rel="noopener">pagina degli aggiornamenti dei modelli</a>.</div>`;
+  const failed = [...R.det, ...R.ens].filter(s => s.error);
+  if (failed.length) {
+    html += `<div class="small"><b>Fonti non usate:</b> ${failed.map(s => esc(s.label + " (" + s.error + ")")).join("; ")}</div>`;
+    if (failed.some(s => s.network)) html += `<div class="warn">Errore di rete. Diagnosi: apri questo indirizzo in una nuova scheda; se vedi testo JSON, la rete funziona e il blocco è nel file. <a href="${esc(failed.find(s => s.network).url)}" target="_blank" rel="noopener">Richiesta di prova</a></div>`;
+  }
+  const noWin = [...R.det, ...R.ens].filter(s => s.data && !(R.det.includes(s) ? dets : enss).some(x => x.s === s));
+  if (noWin.length) html += `<div class="small"><b>Fuori orizzonte per questa finestra:</b> ${noWin.map(s => esc(s.label)).join(", ")}</div>`;
+  html += obsSection(R);
+  html += `<p class="small">Dati: <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0). Soglie di partenza da tarare, non standard di sicurezza.</p>`;
+  $("out").innerHTML = html;
+  $("status").textContent = "";
+  drawChart(R, prof, enss);
+  const bb = $("useBest");
+  if (bb) bb.onclick = () => {
+    const nr = {...R, h1: Number(bb.dataset.h1), h2: Number(bb.dataset.h2)};
+    $("h1").value = nr.h1; $("h2").value = nr.h2;
+    store.set("lastResult", nr); render(nr);
+  };
+}
+
+
+/* ---------- Esito per ora e finestra migliore ---------- */
+function overallLevel(dets, enss, p, prof, day, h1, h2){
+  let worst = null;
+  for (const x of dets) {
+    const e = evalDeterministic(x.s, p, prof, day, h1, h2);
+    if (e) for (const k in e.res) if (e.res[k].level !== null) worst = Math.max(worst ?? 0, e.res[k].level);
+  }
+  for (const x of enss) {
+    const e = evalEnsemble(x.s, p, prof, day, h1, h2);
+    if (e) for (const k in e.res) if (e.res[k].level !== null) worst = Math.max(worst ?? 0, e.res[k].level);
+  }
+  return worst;
+}
+
+function hourlyLevels(R, prof, dets, enss){
+  const out = [];
+  for (let h = 0; h < 24; h++) out.push(overallLevel(dets, enss, R.point, prof, R.day, h, h + 1));
+  return out;
+}
+
+function bestWindow(levels, dur, from, to, wanted){
+  let best = null;
+  for (let s = from; s + dur <= to; s++) {
+    const seg = levels.slice(s, s + dur);
+    if (seg.some(v => v === null)) continue;
+    const score = [Math.max(...seg), seg.reduce((a, b) => a + b, 0), Math.abs(s - wanted)];
+    if (!best || score[0] < best.score[0] || (score[0] === best.score[0] && (score[1] < best.score[1] ||
+        (score[1] === best.score[1] && score[2] < best.score[2])))) best = {start: s, end: s + dur, score};
+  }
+  return best;
+}
+
+function daylightHours(dets, day){
+  for (const x of dets) {
+    const d = x.s.data.daily; if (!d) continue;
+    const i = (d.time || []).indexOf(day);
+    if (i >= 0 && d.sunrise[i] && d.sunset[i])
+      return [Number(d.sunrise[i].slice(11, 13)), Number(d.sunset[i].slice(11, 13)) + 1];
+  }
+  return [6, 20];
+}
+
+function hourlySection(R, prof, dets, enss){
+  const levels = hourlyLevels(R, prof, dets, enss);
+  R._levels = levels;
+  const dur = R.h2 - R.h1;
+  const [from, to] = daylightHours(dets, R.day);
+  const best = bestWindow(levels, dur, from, to, R.h1);
+  let html = `<h2>Andamento della giornata</h2><canvas id="chart" width="720" height="220"></canvas>
+    <div class="small">Barra in alto: esito di ogni ora (grigio = senza dati). Linee: mediana di vento in quota e raffiche
+    dell'ensemble indicato; fascia: 10°–90° percentile dei membri. Tratteggi: soglie raffiche giallo e rosso.</div>`;
+  if (best) {
+    const same = best.start === R.h1 && best.end === R.h2;
+    if (best.score[0] === 2) html += `<div class="best l2"><b>Nessuna finestra di ${dur} ore con luce scende sotto il rosso.</b> Valuta un altro giorno o un itinerario meno esposto.</div>`;
+    else html += `<div class="best l${best.score[0]}"><b>Finestra migliore di ${dur} ore con luce:</b> ${best.start}–${best.end}, ${LEVEL_NAMES[best.score[0]]}.
+      ${same ? "È quella scelta." : `<button id="useBest" data-h1="${best.start}" data-h2="${best.end}">Usa ${best.start}–${best.end}</button>`}</div>`;
+  } else {
+    html += `<div class="best ln">Nessuna finestra di ${dur} ore con luce ha dati completi.</div>`;
+  }
+  return html;
+}
+
+function quantile(sorted, q){
+  if (!sorted.length) return null;
+  const i = (sorted.length - 1) * q, lo = Math.floor(i), hi = Math.ceil(i);
+  return sorted[lo] + (sorted[hi] - sorted[lo]) * (i - lo);
+}
+
+function drawChart(R, prof, enss){
+  const c = $("chart"); if (!c) return;
+  const ctx = c.getContext("2d"), W = c.width, H = c.height, padL = 34, padR = 8, top = 22, bot = 22;
+  ctx.clearRect(0, 0, W, H); ctx.font = "11px system-ui"; ctx.fillStyle = "#555";
+  const src = enss.find(x => x.e.usedLevels) || enss[0];
+  const levels = R._levels || [];
+  const x = h => padL + (W - padL - padR) * h / 24;
+  const colors = ["#8fcf8a", "#f0c35a", "#e57a7a"];
+  for (let h = 0; h < 24; h++) {
+    ctx.fillStyle = levels[h] === null || levels[h] === undefined ? "#ddd" : colors[levels[h]];
+    ctx.fillRect(x(h) + 1, 2, x(h + 1) - x(h) - 2, 12);
+  }
+  ctx.fillStyle = "rgba(60,120,220,0.08)"; ctx.fillRect(x(R.h1), top, x(R.h2) - x(R.h1), H - top - bot);
+  if (!src) return;
+  const h = src.s.data.hourly, p = R.point;
+  const members = [0]; for (let m = 1; m < 100; m++) { if (h[memberKey("temperature_2m", m)]) members.push(m); else break; }
+  const series = [];
+  for (let hr = 0; hr < 24; hr++) {
+    const i = h.time.indexOf(`${R.day}T${String(hr).padStart(2, "0")}:00`);
+    if (i < 0) { series.push(null); continue; }
+    const ds = members.map(m => derive(h, i, m, p.alt));
+    const w = ds.map(d => d.wind).filter(v => v !== null).sort((a, b) => a - b);
+    const g = ds.map(d => d.gust).filter(v => v !== null).sort((a, b) => a - b);
+    series.push(w.length ? {w10: quantile(w, .1), w50: quantile(w, .5), w90: quantile(w, .9),
+      g10: quantile(g, .1), g50: quantile(g, .5), g90: quantile(g, .9)} : null);
+  }
+  const maxV = Math.max(prof.gust[1] + 10, ...series.filter(Boolean).map(s => s.g90));
+  const y = v => H - bot - (H - top - bot) * v / maxV;
+  ctx.strokeStyle = "#eee"; ctx.fillStyle = "#777";
+  for (let v = 0; v <= maxV; v += 20) { ctx.beginPath(); ctx.moveTo(padL, y(v)); ctx.lineTo(W - padR, y(v)); ctx.stroke(); ctx.fillText(String(v), 4, y(v) + 4); }
+  for (let hr = 0; hr <= 24; hr += 3) ctx.fillText(String(hr), x(hr) - 4, H - 6);
+  const band = (lo, hi, col) => {
+    ctx.fillStyle = col; ctx.beginPath(); let started = false;
+    series.forEach((s, i) => { if (!s) return; const X = x(i + .5), Y = y(s[hi]); started ? ctx.lineTo(X, Y) : (ctx.moveTo(X, Y), started = true); });
+    for (let i = series.length - 1; i >= 0; i--) { const s = series[i]; if (s) ctx.lineTo(x(i + .5), y(s[lo])); }
+    ctx.closePath(); ctx.fill();
+  };
+  const line = (k, col) => {
+    ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); let started = false;
+    series.forEach((s, i) => { if (!s) { started = false; return; } const X = x(i + .5), Y = y(s[k]); started ? ctx.lineTo(X, Y) : (ctx.moveTo(X, Y), started = true); });
+    ctx.stroke(); ctx.lineWidth = 1;
+  };
+  band("g10", "g90", "rgba(200,80,40,0.15)"); band("w10", "w90", "rgba(40,90,200,0.15)");
+  line("g50", "#c8502a"); line("w50", "#2a5ac8");
+  ctx.setLineDash([4, 4]);
+  [[prof.gust[0], "#d9a400"], [prof.gust[1], "#c03030"]].forEach(([v, col]) => {
+    ctx.strokeStyle = col; ctx.beginPath(); ctx.moveTo(padL, y(v)); ctx.lineTo(W - padR, y(v)); ctx.stroke();
+  });
+  ctx.setLineDash([]);
+  ctx.fillStyle = "#333";
+  ctx.fillText(`${src.s.label}${src.e.usedLevels ? "" : " (vento a 10 m)"} · km/h · blu vento, arancio raffiche`, padL + 4, top + 12);
+}
+
+/* ---------- Osservazioni MeteoHub ---------- */
+function distKm(a, b, c, d){
+  const r = Math.PI / 180, x = (d - b) * r * Math.cos((a + c) / 2 * r), y = (c - a) * r;
+  return Math.sqrt(x * x + y * y) * 6371;
+}
+
+async function fetchObservations(p){
+  const now = new Date(), start = new Date(now.getTime() - 24 * 3600e3);
+  const f = d => d.toISOString().slice(0, 16).replace("T", " ");
+  const u = new URL("https://meteohub.agenziaitaliameteo.it/api/observations");
+  u.search = new URLSearchParams({q: `reftime:>=${f(start)},<=${f(now)};license:CCBY_COMPLIANT`,
+    latmin: p.lat - 0.15, latmax: p.lat + 0.15, lonmin: p.lon - 0.2, lonmax: p.lon + 0.2}).toString();
+  const r = await getJSON(u, 2);
+  if (r.error) return {error: r.error};
+  const stations = [];
+  for (const st of r.data.data || []) {
+    const name = (st.stat.details || []).find(d => d.var === "B01019")?.val || st.stat.net;
+    const altD = (st.stat.details || []).find(d => d.var === "B07030" || d.var === "B07031");
+    const last = {}, cutoff = now.getTime() - 24 * 3600e3;
+    let rain = null;
+    for (const pr of st.prod || []) {
+      const vals = (pr.val || []).filter(v => v.val !== null && v.val !== undefined);
+      if (!vals.length) continue;
+      const lv = vals[vals.length - 1];
+      if (pr.var === "B13011") { rain = vals.filter(v => Date.parse(v.ref + "Z") >= cutoff).reduce((a, v) => a + v.val, 0); continue; }
+      if (!last[pr.var] || lv.ref > last[pr.var].ref) last[pr.var] = lv;
+    }
+    stations.push({name, net: st.stat.net, lat: st.stat.lat, lon: st.stat.lon, alt: altD ? Number(altD.val) : null,
+      dist: distKm(p.lat, p.lon, st.stat.lat, st.stat.lon), last, rain});
+  }
+  stations.sort((a, b) => a.dist - b.dist);
+  const top = stations.slice(0, 5);
+  // Quota della stazione: dettagli MeteoHub (campo non garantito)
+  for (const st of top) {
+    if (st.alt !== null) continue;
+    const du = new URL("https://meteohub.agenziaitaliameteo.it/api/observations");
+    du.search = new URLSearchParams({networks: st.net, lat: st.lat, lon: st.lon, stationDetails: "true"}).toString();
+    const d = await getJSON(du, 1);
+    const det = JSON.stringify(d.data || {});
+    const m = det.match(/"var":\s*"B0703[01]"\s*,\s*"val":\s*"?(-?[0-9.]+)/);
+    if (m) st.alt = Number(m[1]);
+  }
+  // Modello nello stesso punto e alla stessa ora dell'ultima osservazione
+  const model = await modelAtStations(top);
+  return {stations: top, model};
+}
+
+async function modelAtStations(sts){
+  if (!sts.length) return null;
+  const u = new URL("https://api.open-meteo.com/v1/forecast");
+  const params = {latitude: sts.map(s => s.lat).join(","), longitude: sts.map(s => s.lon).join(","),
+    models: "italia_meteo_arpae_icon_2i", hourly: "temperature_2m,wind_speed_10m", past_days: 1, forecast_days: 1,
+    timezone: "GMT", wind_speed_unit: "kmh"};
+  if (sts.every(s => s.alt !== null)) params.elevation = sts.map(s => s.alt).join(",");
+  u.search = new URLSearchParams(params).toString();
+  const r = await getJSON(u, 2);
+  if (r.error) return {error: r.error};
+  const arr = Array.isArray(r.data) ? r.data : [r.data];
+  return {label: "ICON-2I", series: arr.map(d => d.hourly), elevationUsed: !!params.elevation};
+}
+
+function modelAt(series, refUTC, key){
+  if (!series || !refUTC) return null;
+  const t = refUTC.slice(0, 13) + ":00";
+  const i = series.time.indexOf(t);
+  return i >= 0 ? val(series, key, i) : null;
+}
+
+function obsSection(R){
+  const o = R.obs;
+  if (!o) return "";
+  let html = `<h2>Osservazioni delle stazioni vicine</h2>`;
+  if (o.error) return html + `<div class="small">Non disponibili: ${esc(o.error)}</div>`;
+  if (!o.stations.length) return html + `<div class="small">Nessuna stazione MeteoHub entro circa 15 km.</div>`;
+  const v = (st, k, fn) => st.last[k] ? fn(st.last[k].val) : "–";
+  html += `<table><tr><th>Stazione</th><th>Distanza</th><th>Temp. misurata / ICON-2I</th><th>Vento misurato / ICON-2I</th><th>Neve al suolo</th><th>Pioggia 24 h</th><th>Ultimo dato</th></tr>`;
+  const ms = o.model && o.model.series ? o.model.series : [];
+  o.stations.forEach((st, k) => {
+    const tRef = st.last.B12101?.ref, wRef = st.last.B11002?.ref;
+    const mt = modelAt(ms[k], tRef, "temperature_2m"), mw = modelAt(ms[k], wRef, "wind_speed_10m");
+    st._cmpT = mt === null ? "" : ` / ${fmt(mt, 1)}`;
+    st._cmpW = mw === null ? "" : ` / ${fmt(mw)}`;
+  });
+  for (const st of o.stations) {
+    const ref = Object.values(st.last).map(x => x.ref).sort().pop();
+    html += `<tr><td>${esc(st.name)}${st.alt !== null ? `<br><span class="small">${fmt(st.alt)} m</span>` : ""}</td>
+      <td>${fmt(st.dist, 1)} km</td>
+      <td>${v(st, "B12101", k => fmt(k - 273.15, 1))}${esc(st._cmpT)} °C</td>
+      <td>${v(st, "B11002", m => fmt(m * 3.6))}${esc(st._cmpW)} km/h${st.last.B11001 ? " da " + compass(st.last.B11001.val) : ""}</td>
+      <td>${v(st, "B13013", m => fmt(m * 100) + " cm")}</td>
+      <td>${st.rain === null ? "–" : fmt(st.rain, 1) + " mm"}</td>
+      <td class="small">${ref ? esc(new Date(ref + "Z").toLocaleString("it-IT", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"})) : "–"}</td></tr>`;
+  }
+  return html + `</table><div class="small">Dati MeteoHub (CC BY 4.0), in tempo reale e non validati. Misure a quota della stazione, non della vetta: servono a capire quanto il modello si discosta, non sostituiscono la previsione. Raffiche non disponibili.
+    ${o.model && o.model.error ? "Confronto con ICON-2I non disponibile: " + esc(o.model.error) + "." : `ICON-2I nella stessa ora e nello stesso punto${o.model && o.model.elevationUsed ? ", alla quota della stazione" : "; quota delle stazioni non nota, quindi alla quota del terreno a 90 m"}.`}</div>`;
+}
+
+/* ---------- Mappa e posizione ---------- */
+let map = null, marker = null;
+function initMap(){
+  if (typeof L === "undefined") { $("map").style.display = "none"; $("mapNote").textContent = "Mappa non disponibile senza rete."; return; }
+  map = L.map("map").setView([42.85, 13.25], 10);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 17,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+  map.on("click", e => setPointFromMap(e.latlng.lat, e.latlng.lng, true));
+}
+function showOnMap(lat, lon){
+  if (!map || !isFinite(lat) || !isFinite(lon)) return;
+  if (marker) marker.setLatLng([lat, lon]); else marker = L.marker([lat, lon]).addTo(map);
+  map.setView([lat, lon], Math.max(map.getZoom(), 12));
+}
+async function demElevation(lat, lon){
+  const u = new URL("https://api.open-meteo.com/v1/elevation");
+  u.search = new URLSearchParams({latitude: lat, longitude: lon}).toString();
+  const r = await getJSON(u, 2);
+  return r.data && r.data.elevation ? r.data.elevation[0] : null;
+}
+async function setPointFromMap(lat, lon, newName){
+  $("lat").value = lat.toFixed(5); $("lon").value = lon.toFixed(5);
+  if (newName) { $("name").value = `Punto ${lat.toFixed(4)}, ${lon.toFixed(4)}`; $("saved").value = "-1"; }
+  showOnMap(lat, lon);
+  $("status").textContent = "Leggo la quota del terreno…";
+  const z = await demElevation(lat, lon);
+  if (z !== null) { $("alt").value = Math.round(z); $("status").textContent = `Quota dal terreno a 90 m: ${Math.round(z)} m. Su una vetta può essere più bassa del vero: correggila se la conosci.`; }
+  else $("status").textContent = "Quota del terreno non disponibile: inseriscila a mano.";
+}
+
+/* ---------- Punti ---------- */
+function points(){ return store.get("points_v2", DEFAULT_POINTS); }
+function fillSaved(sel){
+  const pts = points();
+  $("saved").innerHTML = `<option value="-1">Punto libero (mappa, GPS o coordinate)</option>` +
+    pts.map((p, i) => `<option value="${i}">${esc(p.name)} (${fmt(p.alt)} m)</option>`).join("");
+  if (sel !== undefined) $("saved").value = sel;
+  loadPoint();
+}
+function loadPoint(){
+  const p = points()[Number($("saved").value)];
+  if (!p) return;
+  $("name").value = p.name; $("lat").value = p.lat; $("lon").value = p.lon; $("alt").value = p.alt;
+  showOnMap(p.lat, p.lon);
+}
+function currentPoint(){
+  const p = {name: $("name").value.trim() || "Punto", lat: Number($("lat").value), lon: Number($("lon").value), alt: Number($("alt").value)};
+  return isFinite(p.lat) && isFinite(p.lon) && isFinite(p.alt) && Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180 && $("alt").value !== "" ? p : null;
+}
+$("saved").onchange = loadPoint;
+$("savePt").onclick = () => {
+  const p = currentPoint(); if (!p) { alert("Coordinate o quota non valide"); return; }
+  const pts = points(); const i = pts.findIndex(x => x.name === p.name);
+  if (i >= 0) pts[i] = p; else pts.push(p);
+  store.set("points_v2", pts); fillSaved(i >= 0 ? i : pts.length - 1);
+};
+$("delPt").onclick = () => {
+  const pts = points(); const i = Number($("saved").value);
+  if (!pts[i] || !confirm(`Eliminare «${pts[i].name}»?`)) return;
+  pts.splice(i, 1); store.set("points_v2", pts); fillSaved(0);
+};
+$("exportPts").onclick = () => {
+  const blob = new Blob([JSON.stringify(points(), null, 1)], {type: "application/json"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "punti-meteo-vetta.json"; a.click();
+};
+$("importPts").onclick = () => {
+  const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".json,application/json";
+  inp.onchange = async () => {
+    try {
+      const arr = JSON.parse(await inp.files[0].text());
+      const ok = arr.filter(p => p && p.name && isFinite(p.lat) && isFinite(p.lon) && isFinite(p.alt));
+      if (!ok.length) throw new Error("nessun punto valido");
+      store.set("points_v2", ok); fillSaved(0);
+    } catch (e) { alert("Importazione non riuscita: " + e.message); }
+  };
+  inp.click();
+};
+
+/* ---------- Avvio ---------- */
+const tomorrow = new Date(Date.now() + 864e5);
+$("day").value = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, "0")}-${String(tomorrow.getDate()).padStart(2, "0")}`;
+initMap();
+fillSaved(0);
+$("go").onclick = run;
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  navigator.serviceWorker.register("sw.js").catch(() => { /* uso offline non disponibile */ });
+}
+$("lat").onchange = $("lon").onchange = () => showOnMap(Number($("lat").value), Number($("lon").value));
+$("demAlt").onclick = () => {
+  const lat = Number($("lat").value), lon = Number($("lon").value);
+  if (isFinite(lat) && isFinite(lon)) setPointFromMap(lat, lon, false);
+};
+$("gps").onclick = () => {
+  if (!navigator.geolocation) { $("status").textContent = "Posizione non disponibile su questo browser."; return; }
+  $("status").textContent = "Cerco la posizione…";
+  navigator.geolocation.getCurrentPosition(
+    pos => setPointFromMap(pos.coords.latitude, pos.coords.longitude, true),
+    err => { $("status").textContent = "Posizione non ottenuta: " + err.message; },
+    {enableHighAccuracy: true, timeout: 15000});
+};
+const last = store.get("lastResult", null);
+if (last) {
+  try { render(last); $("status").textContent = "Mostro l'ultima previsione salvata: aggiornala prima di partire."; }
+  catch { /* risultato salvato non compatibile */ }
+}
+</script>
+</body>
+</html>
