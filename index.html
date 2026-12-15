@@ -424,10 +424,12 @@ function render(R){
     reasons.sort((a, b) => b.lv - a.lv);
     html += `<div class="verdict l${worst}">${esc(word)}${worstPar ? " · " + esc(worstPar) : ""}</div>
       <div class="small"><b>Perché:</b> ${reasons.length ? reasons.map(r => esc(r.text)).join(".<br>") + "." : `tutte le fonti restano sotto le soglie gialle del profilo ${esc(prof.label.toLowerCase())}.`}</div>
-      <div class="small">Confidenza ${esc(conf.label)}. Esito non verificato con osservazioni: le percentuali dei membri sono probabilità grezze.</div>`;
+      <div class="small">Confidenza ${esc(conf.label)}. Soglie e percentuali dei membri non ancora tarate sulle osservazioni: vedi la riga «Verifica» della tabella.</div>`;
     if (R.profile === "p2" || dets.some(x => (snowInfo(x.s, R.day, R.h1)?.depth ?? 0) > 0))
       html += `<div class="warn">Solo meteo: valanghe e terreno non valutati. Consulta il <a href="https://bollettini.aineva.it" target="_blank" rel="noopener">bollettino AINEVA</a> o <a href="https://meteomont.carabinieri.it/home" target="_blank" rel="noopener">Meteomont</a>.</div>`;
-    html += `<table><tr><th>Parametro</th>${dets.map(x => `<th>${esc(x.s.label)}</th>`).join("")}${enss.map(x => `<th>${esc(x.s.label)} (${x.e.n})</th>`).join("")}</tr>${rows.join("")}</table>
+    const verRow = verificationRow(dets, enss, leadH);
+    html += `<table><tr><th>Parametro</th>${dets.map(x => `<th>${esc(x.s.label)}</th>`).join("")}${enss.map(x => `<th>${esc(x.s.label)} (${x.e.n})</th>`).join("")}</tr>${rows.join("")}${verRow}</table>
+      ${verRow ? `<div class="small">Riga «Verifica»: scostamento medio misurato (previsto − osservato) alle stazioni di Monte Prata e Bove Sud, circa 1.790 m, per l'anticipo di questa finestra. Negativo = il modello sottostima. Vento misurato a 10 m: indica la tendenza, non corregge il vento in vetta. ${esc(verificationAge())} Fuori dai Sibillini è solo indicativa.</div>` : ""}
       <div class="small">Ora peggiore della finestra. Raffica = maggiore tra raffica a 10 m e vento medio in quota. Un singolo modello che segnala temporale o pioggia vale al massimo giallo.</div>`;
 
     const snSrc = dets.find(x => snowInfo(x.s, R.day, R.h1)?.next !== null) || dets[0];
@@ -475,6 +477,45 @@ function render(R){
   };
 }
 
+
+/* ---------- Verifica (data/verification del registro, copiata in verification.json) ---------- */
+let VERIFICATION = null;
+async function loadVerification(){
+  try {
+    const r = await fetch("verification.json", {cache: "no-cache"});
+    if (r.ok) { VERIFICATION = await r.json(); store.set("verification", VERIFICATION); return; }
+  } catch { /* offline */ }
+  VERIFICATION = store.get("verification", null);
+}
+function verificationAge(){
+  if (!VERIFICATION) return "";
+  const d = new Date(VERIFICATION.generated);
+  const days = Math.round((Date.now() - d) / 864e5);
+  return `Verifica del ${d.toLocaleDateString("it-IT")} sugli ultimi ${VERIFICATION.days} giorni${days > 14 ? ", non aggiornata da " + days + " giorni" : ""}.`;
+}
+function biasFor(modelId, kind, leadH){
+  if (!VERIFICATION) return null;
+  const b = leadH < 24 ? "0-24" : leadH < 48 ? "24-48" : leadH < 72 ? "48-72" : leadH < 120 ? "72-120" : null;
+  if (!b) return null;
+  const rows = VERIFICATION.results.filter(r => r.modello === modelId && r.tipo === kind && r.anticipo_h === b);
+  const agg = key => {
+    let n = 0, s = 0;
+    for (const r of rows) if (r[key]) { n += r[key].n; s += r[key].bias * r[key].n; }
+    return n >= 48 ? {bias: s / n, n} : null; // almeno 48 ore di confronto
+  };
+  const t = agg("temperatura"), w = agg("vento_10m");
+  return t || w ? {t, w} : null;
+}
+function verificationRow(dets, enss, leadH){
+  if (!VERIFICATION) return "";
+  const sign = v => (v > 0 ? "+" : "") + fmt(v, 1);
+  const cell = (id, kind) => {
+    const v = biasFor(id, kind, leadH);
+    if (!v) return `<td class="ln small">non verificato</td>`;
+    return `<td class="ln small">${v.t ? `temp. ${sign(v.t.bias)} °C` : ""}${v.t && v.w ? "<br>" : ""}${v.w ? `vento ${sign(v.w.bias)} km/h` : ""}<br>${fmt((v.t || v.w).n)} ore</td>`;
+  };
+  return `<tr><th class="ln">Verifica<br><span class="small">scostamento medio</span></th>${dets.map(x => cell(x.s.id, "forecast")).join("")}${enss.map(x => cell(x.s.id, "ensemble")).join("")}</tr>`;
+}
 
 /* ---------- Esito per ora e finestra migliore ---------- */
 function overallLevel(dets, enss, p, prof, day, h1, h2){
@@ -778,6 +819,7 @@ $("day").value = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).pa
 initMap();
 fillSaved(0);
 $("go").onclick = run;
+loadVerification().then(() => { const lr = store.get("lastResult", null); if (lr && $("out").innerHTML) { try { render(lr); } catch { /* ignora */ } } });
 if ("serviceWorker" in navigator && location.protocol === "https:") {
   navigator.serviceWorker.register("sw.js").catch(() => { /* uso offline non disponibile */ });
 }

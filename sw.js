@@ -1,5 +1,5 @@
 // Service worker: app disponibile senza rete. Le previsioni NON passano da qui.
-const CACHE = "meteo-vetta-v1";
+const CACHE = "meteo-vetta-v2";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png",
   "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css", "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"];
 

@@ -1,0 +1,975 @@
+{
+ "generated": "2026-12-15T08:02+00:00",
+ "days": 28,
+ "note": "Anticipo misurato dal momento del download. Osservazioni MeteoHub non validate. Dove manca il punto stazione si usa la vetta più vicina (errore di rappresentatività incluso).",
+ "coverage": {
+  "Monte Prata": {
+   "ore": 386,
+   "ore_con_vento": 350,
+   "ore_vento_ghiacciato": 0
+  },
+  "Monte Bove Sud": {
+   "ore": 417,
+   "ore_con_vento": 387,
+   "ore_vento_ghiacciato": 0
+  }
+ },
+ "results": [
+  {
+   "stazione": "Monte Bove Sud",
+   "tipo": "ensemble",
+   "modello": "ecmwf_ifs025",
+   "anticipo_h": "0-24",
+   "fonte": [
+    "vetta vicina (bove-sud)"
+   ],
+   "temperatura": {
+    "n": 678,
+    "bias": -3.37,
+    "mae": 4.03
+   },
+   "vento_10m": {
+    "n": 645,
+    "bias": -14.42,
+    "mae": 14.53
+   },
+   "vento>=30": {
+    "n": 645,
+    "osservati": 118,
+    "presi": 0,
+    "mancati": 118,
+    "falsi_allarmi": 0,
+    "brier": 0.183
+   },
+   "pioggia>=1mm/h": {
+    "n": 654,
+    "osservati": 2,
+    "presi": 0,
+    "mancati": 2,
+    "falsi_allarmi": 6,
+    "brier": 0.005
+   }
+  },
+  {
+   "stazione": "Monte Bove Sud",
+   "tipo": "ensemble",
+   "modello": "ecmwf_ifs025",
+   "anticipo_h": "24-48",
+   "fonte": [
+    "vetta vicina (bove-sud)"
+   ],
+   "temperatura": {
+    "n": 639,
+    "bias": -3.6,
+    "mae": 4.2
+   },
+   "vento_10m": {
+    "n": 600,
+    "bias": -14.07,
+    "mae": 14.11
+   },
+   "vento>=30": {
+    "n": 600,
+    "osservati": 96,
+    "presi": 0,
+    "mancati": 96,
+    "falsi_allarmi": 0,
+    "brier": 0.16
+   },
+   "pioggia>=1mm/h": {
+    "n": 618,
+    "osservati": 2,
+    "presi": 0,
+    "mancati": 2,
+    "falsi_allarmi": 3,
+    "brier": 0.004
+   }
+  },
+  {
+   "stazione": "Monte Bove Sud",
+   "tipo": "ensemble",
+   "modello": "ecmwf_ifs025",
+   "anticipo_h": "48-72",
+   "fonte": [
+    "vetta vicina (bove-sud)"
+   ],
+   "temperatura": {
+    "n": 599,
+    "bias": -3.69,
+    "mae": 4.31
+   },
+   "vento_10m": {
+    "n": 564,
+    "bias": -13.8,
+    "mae": 13.85
+   },
+   "vento>=30": {
+    "n": 564,
+    "osservati": 78,
+    "presi": 0,
+    "mancati": 78,
+    "falsi_allarmi": 0,
+    "brier": 0.138
+   },
+   "pioggia>=1mm/h": {
+    "n": 581,
+    "osservati": 1,
+    "presi": 0,
+    "mancati": 1,
+    "falsi_allarmi": 3,
+    "brier": 0.003
+   }
+  },
+  {
+   "stazione": "Monte Bove Sud",
+   "tipo": "ensemble",
+   "modello": "ecmwf_ifs025",
+   "anticipo_h": "72-120",
+   "fonte": [
+    "vetta vicina (bove-sud)"
+   ],
+   "temperatura": {
+    "n": 754,
+    "bias": -3.95,
+    "mae": 4.55
+   },
+   "vento_10m": {
+    "n": 717,
+    "bias": -13.79,
+    "mae": 13.85
+   },
+   "vento>=30": {
+    "n": 717,
+    "osservati": 98,
+    "presi": 0,
+    "mancati": 98,
+    "falsi_allarmi": 0,
+    "brier": 0.137
+   },
+   "pioggia>=1mm/h": {
+    "n": 736,
+    "osservati": 3,
+    "presi": 0,
+    "mancati": 3,
+    "falsi_allarmi": 0,
+    "brier": 0.004
+   }
+  },
+  {
+   "stazione": "Monte Bove Sud",
+   "tipo": "ensemble",
+   "modello": "icon_eu",
+   "anticipo_h": "0-24",
+   "fonte": [
+    "vetta vicina (bove-sud)"
+   ],
+   "temperatura": {
+    "n": 678,
+    "bias": -1.57,
+    "mae": 2.46
+   },
+   "vento_10m": {
+    "n": 645,
+    "bias": -10.08,
+    "mae": 10.64
+   },
+   "vento>=30": {
+    "n": 645,
+    "osservati": 118,
+    "presi": 0,
+    "mancati": 118,
+    "falsi_allarmi": 0,
+    "brier": 0.182
+   },
+   "pioggia>=1mm/h": {
+    "n": 654,
+    "osservati": 2,
+    "presi": 0,
+    "mancati": 2,
+    "falsi_allarmi": 3,
+    "brier": 0.004
+   }
+  },
+  {
+   "stazione": "Monte Bove Sud",
+   "tipo": "ensemble",
+   "modello": "icon_eu",
+   "anticipo_h": "24-48",
+   "fonte": [
+    "vetta vicina (bove-sud)"
+   ],
+   "temperatura": {
+    "n": 639,
+    "bias": -1.92,
+    "mae": 2.75
+   },
+   "vento_10m": {
+    "n": 600,
+    "bias": -9.85,
+    "mae": 10.53
+   },
+   "vento>=30": {
+    "n": 600,
+    "osservati": 96,
+    "presi": 0,
+    "mancati": 96,
+    "falsi_allarmi": 0,
+    "brier": 0.159
+   },
+   "pioggia>=1mm/h": {
+    "n": 618,
+    "osservati": 2,
+    "presi": 0,
+    "mancati": 2,
+    "falsi_allarmi": 7,
+    "brier": 0.004
+   }
+  },
+  {
+   "stazione": "Monte Bove Sud",
+   "tipo": "ensemble",
+   "modello": "icon_eu",
+   "anticipo_h": "48-72",
+   "fonte": [
+    "vetta vicina (bove-sud)"
+   ],
+   "temperatura": {
+    "n": 599,
+    "bias": -2.12,
+    "mae": 3.13
+   },
+   "vento_10m": {
+    "n": 564,
+    "bias": -9.89,
+    "mae": 10.73
+   },
+   "vento>=30": {
+    "n": 564,
+    "osservati": 78,
+    "presi": 0,
+    "mancati": 78,
+    "falsi_allarmi": 0,
+    "brier": 0.138
+   },
+   "pioggia>=1mm/h": {
+    "n": 581,
+    "osservati": 1,
+    "presi": 0,
+    "mancati": 1,
+    "falsi_allarmi": 0,
+    "brier": 0.002
+   }
+  },
+  {
+   "stazione": "Monte Bove Sud",
+   "tipo": "ensemble",
+   "modello": "icon_eu",
+   "anticipo_h": "72-120",
+   "fonte": [
+    "vetta vicina (bove-sud)"
+   ],
+   "temperatura": {
+    "n": 739,
+    "bias": -2.06,
+    "mae": 3.62
+   },
+   "vento_10m": {
+    "n": 704,
+    "bias": -10.03,
+    "mae": 11.03
+   },
+   "vento>=30": {
+    "n": 704,
+    "osservati": 97,
+    "presi": 0,
+    "mancati": 97,
+    "falsi_allarmi": 0,
+    "brier": 0.138
+   },
+   "pioggia>=1mm/h": {
+    "n": 721,
+    "osservati": 3,
+    "presi": 0,
+    "mancati": 3,
+    "falsi_allarmi": 0,
+    "brier": 0.005
+   }
+  },
+  {
+   "stazione": "Monte Bove Sud",
+   "tipo": "forecast",
+   "modello": "chmi_aladin_seamless",
+   "anticipo_h": "0-24",
+   "fonte": [
+    "vetta vicina (bove-sud)"
+   ],
+   "temperatura": {
+    "n": 656,
+    "bias": -0.27,
+    "mae": 1.66
+   },
+   "vento_10m": {
+    "n": 622,
+    "bias": -6.01,
+    "mae": 8.52
+   },
+   "vento>=30": {
+    "n": 622,
+    "osservati": 111,
+    "presi": 13,
+    "mancati": 98,
+    "falsi_allarmi": 5
+   },
+   "pioggia>=1mm/h": {
+    "n": 632,
+    "osservati": 2,
+    "presi": 0,
+    "mancati": 2,
+    "falsi_allarmi": 2
+   }
+  },
+  {
+   "stazione": "Monte Bove Sud",
+   "tipo": "forecast",
+   "modello": "chmi_aladin_seamless",
+   "anticipo_h": "24-48",
+   "fonte": [
+    "vetta vicina (bove-sud)"
+   ],
+   "temperatura": {
+    "n": 617,
+    "bias": -0.34,
+    "mae": 1.73
+   },
+   "vento_10m": {
+    "n": 577,
+    "bias": -6.48,
+    "mae": 8.63
+   },
+   "vento>=30": {
+    "n": 577,
+    "osservati": 83,
+    "presi": 0,
+    "mancati": 83,
+    "falsi_allarmi": 0
+   },
+   "pioggia>=1mm/h": {
+    "n": 597,
+    "osservati": 2,
+    "presi": 0,
+    "mancati": 2,
+    "falsi_allarmi": 6
+   }
+  },
+  {
+   "stazione": "Monte Bove Sud",
+   "tipo": "forecast",
+   "modello": "chmi_aladin_seamless",
+   "anticipo_h": "48-72",
+   "fonte": [
+    "vetta vicina (bove-sud)"
+   ],
+   "temperatura": {
+    "n": 214,
+    "bias": -0.28,
+    "mae": 1.65
+   },
+   "vento_10m": {
+    "n": 208,
+    "bias": -5.88,
+    "mae": 8.9
+   },
+   "vento>=30": {
+    "n": 208,
+    "osservati": 31,
+    "presi": 0,
+    "mancati": 31,
+    "falsi_allarmi": 0
+   },
+   "pioggia>=1mm/h": {
+    "n": 211,
+    "osservati": 0,
+    "presi": 0,
+    "mancati": 0,
+    "falsi_allarmi": 0
+   }
+  },
+  {
+   "stazione": "Monte Bove Sud",
+   "tipo": "forecast",
+   "modello": "italia_meteo_arpae_icon_2i",
+   "anticipo_h": "0-24",
+   "fonte": [
+    "vetta vicina (bove-sud)"
+   ],
+   "temperatura": {
+    "n": 678,
+    "bias": 0.04,
+    "mae": 1.27
+   },
+   "vento_10m": {
+    "n": 645,
+    "bias": -4.42,
+    "mae": 8.56
+   },
+   "vento>=30": {
+    "n": 645,
+    "osservati": 118,
+    "presi": 21,
+    "mancati": 97,
+    "falsi_allarmi": 8
+   },
+   "pioggia>=1mm/h": {
+    "n": 654,
+    "osservati": 2,
+    "presi": 0,
+    "mancati": 2,
+    "falsi_allarmi": 6
+   }
+  },
+  {
+   "stazione": "Monte Bove Sud",
+   "tipo": "forecast",
+   "modello": "italia_meteo_arpae_icon_2i",
+   "anticipo_h": "24-48",
+   "fonte": [
+    "vetta vicina (bove-sud)"
+   ],
+   "temperatura": {
+    "n": 639,
+    "bias": -0.11,
+    "mae": 1.33
+   },
+   "vento_10m": {
+    "n": 600,
+    "bias": -5.26,
+    "mae": 8.4
+   },
+   "vento>=30": {
+    "n": 600,
+    "osservati": 96,
+    "presi": 9,
+    "mancati": 87,
+    "falsi_allarmi": 2
+   },
+   "pioggia>=1mm/h": {
+    "n": 618,
+    "osservati": 2,
+    "presi": 0,
+    "mancati": 2,
+    "falsi_allarmi": 3
+   }
+  },
+  {
+   "stazione": "Monte Bove Sud",
+   "tipo": "forecast",
+   "modello": "italia_meteo_arpae_icon_2i",
+   "anticipo_h": "48-72",
+   "fonte": [
+    "vetta vicina (bove-sud)"
+   ],
+   "temperatura": {
+    "n": 224,
+    "bias": -0.18,
+    "mae": 1.27
+   },
+   "vento_10m": {
+    "n": 217,
+    "bias": -6.08,
+    "mae": 8.75
+   },
+   "vento>=30": {
+    "n": 217,
+    "osservati": 31,
+    "presi": 0,
+    "mancati": 31,
+    "falsi_allarmi": 0
+   },
+   "pioggia>=1mm/h": {
+    "n": 220,
+    "osservati": 0,
+    "presi": 0,
+    "mancati": 0,
+    "falsi_allarmi": 0
+   }
+  },
+  {
+   "stazione": "Monte Prata",
+   "tipo": "ensemble",
+   "modello": "ecmwf_ifs025",
+   "anticipo_h": "0-24",
+   "fonte": [
+    "vetta vicina (redentore)"
+   ],
+   "temperatura": {
+    "n": 621,
+    "bias": -3.68,
+    "mae": 3.98
+   },
+   "vento_10m": {
+    "n": 583,
+    "bias": -7.66,
+    "mae": 7.94
+   },
+   "vento>=30": {
+    "n": 583,
+    "osservati": 48,
+    "presi": 0,
+    "mancati": 48,
+    "falsi_allarmi": 0,
+    "brier": 0.082
+   },
+   "pioggia>=1mm/h": {
+    "n": 597,
+    "osservati": 2,
+    "presi": 0,
+    "mancati": 2,
+    "falsi_allarmi": 0,
+    "brier": 0.003
+   }
+  },
+  {
+   "stazione": "Monte Prata",
+   "tipo": "ensemble",
+   "modello": "ecmwf_ifs025",
+   "anticipo_h": "24-48",
+   "fonte": [
+    "vetta vicina (redentore)"
+   ],
+   "temperatura": {
+    "n": 595,
+    "bias": -3.93,
+    "mae": 4.19
+   },
+   "vento_10m": {
+    "n": 576,
+    "bias": -7.45,
+    "mae": 7.76
+   },
+   "vento>=30": {
+    "n": 576,
+    "osservati": 38,
+    "presi": 0,
+    "mancati": 38,
+    "falsi_allarmi": 0,
+    "brier": 0.066
+   },
+   "pioggia>=1mm/h": {
+    "n": 573,
+    "osservati": 2,
+    "presi": 0,
+    "mancati": 2,
+    "falsi_allarmi": 0,
+    "brier": 0.004
+   }
+  },
+  {
+   "stazione": "Monte Prata",
+   "tipo": "ensemble",
+   "modello": "ecmwf_ifs025",
+   "anticipo_h": "48-72",
+   "fonte": [
+    "vetta vicina (redentore)"
+   ],
+   "temperatura": {
+    "n": 589,
+    "bias": -4.27,
+    "mae": 4.55
+   },
+   "vento_10m": {
+    "n": 578,
+    "bias": -7.83,
+    "mae": 8.18
+   },
+   "vento>=30": {
+    "n": 578,
+    "osservati": 42,
+    "presi": 0,
+    "mancati": 42,
+    "falsi_allarmi": 0,
+    "brier": 0.073
+   },
+   "pioggia>=1mm/h": {
+    "n": 570,
+    "osservati": 2,
+    "presi": 0,
+    "mancati": 2,
+    "falsi_allarmi": 6,
+    "brier": 0.004
+   }
+  },
+  {
+   "stazione": "Monte Prata",
+   "tipo": "ensemble",
+   "modello": "ecmwf_ifs025",
+   "anticipo_h": "72-120",
+   "fonte": [
+    "vetta vicina (redentore)"
+   ],
+   "temperatura": {
+    "n": 745,
+    "bias": -4.71,
+    "mae": 4.93
+   },
+   "vento_10m": {
+    "n": 735,
+    "bias": -8.79,
+    "mae": 9.15
+   },
+   "vento>=30": {
+    "n": 735,
+    "osservati": 62,
+    "presi": 0,
+    "mancati": 62,
+    "falsi_allarmi": 0,
+    "brier": 0.084
+   },
+   "pioggia>=1mm/h": {
+    "n": 727,
+    "osservati": 2,
+    "presi": 0,
+    "mancati": 2,
+    "falsi_allarmi": 0,
+    "brier": 0.003
+   }
+  },
+  {
+   "stazione": "Monte Prata",
+   "tipo": "ensemble",
+   "modello": "icon_eu",
+   "anticipo_h": "0-24",
+   "fonte": [
+    "vetta vicina (redentore)"
+   ],
+   "temperatura": {
+    "n": 621,
+    "bias": -1.76,
+    "mae": 2.44
+   },
+   "vento_10m": {
+    "n": 583,
+    "bias": -5.53,
+    "mae": 6.64
+   },
+   "vento>=30": {
+    "n": 583,
+    "osservati": 48,
+    "presi": 0,
+    "mancati": 48,
+    "falsi_allarmi": 0,
+    "brier": 0.082
+   },
+   "pioggia>=1mm/h": {
+    "n": 597,
+    "osservati": 2,
+    "presi": 0,
+    "mancati": 2,
+    "falsi_allarmi": 9,
+    "brier": 0.005
+   }
+  },
+  {
+   "stazione": "Monte Prata",
+   "tipo": "ensemble",
+   "modello": "icon_eu",
+   "anticipo_h": "24-48",
+   "fonte": [
+    "vetta vicina (redentore)"
+   ],
+   "temperatura": {
+    "n": 595,
+    "bias": -2.1,
+    "mae": 2.75
+   },
+   "vento_10m": {
+    "n": 576,
+    "bias": -5.22,
+    "mae": 6.22
+   },
+   "vento>=30": {
+    "n": 576,
+    "osservati": 38,
+    "presi": 0,
+    "mancati": 38,
+    "falsi_allarmi": 0,
+    "brier": 0.066
+   },
+   "pioggia>=1mm/h": {
+    "n": 573,
+    "osservati": 2,
+    "presi": 0,
+    "mancati": 2,
+    "falsi_allarmi": 5,
+    "brier": 0.003
+   }
+  },
+  {
+   "stazione": "Monte Prata",
+   "tipo": "ensemble",
+   "modello": "icon_eu",
+   "anticipo_h": "48-72",
+   "fonte": [
+    "vetta vicina (redentore)"
+   ],
+   "temperatura": {
+    "n": 589,
+    "bias": -2.22,
+    "mae": 3.04
+   },
+   "vento_10m": {
+    "n": 578,
+    "bias": -5.51,
+    "mae": 6.77
+   },
+   "vento>=30": {
+    "n": 578,
+    "osservati": 42,
+    "presi": 0,
+    "mancati": 42,
+    "falsi_allarmi": 0,
+    "brier": 0.073
+   },
+   "pioggia>=1mm/h": {
+    "n": 570,
+    "osservati": 2,
+    "presi": 0,
+    "mancati": 2,
+    "falsi_allarmi": 0,
+    "brier": 0.003
+   }
+  },
+  {
+   "stazione": "Monte Prata",
+   "tipo": "ensemble",
+   "modello": "icon_eu",
+   "anticipo_h": "72-120",
+   "fonte": [
+    "vetta vicina (redentore)"
+   ],
+   "temperatura": {
+    "n": 730,
+    "bias": -2.27,
+    "mae": 3.69
+   },
+   "vento_10m": {
+    "n": 720,
+    "bias": -6.44,
+    "mae": 7.58
+   },
+   "vento>=30": {
+    "n": 720,
+    "osservati": 62,
+    "presi": 0,
+    "mancati": 62,
+    "falsi_allarmi": 0,
+    "brier": 0.086
+   },
+   "pioggia>=1mm/h": {
+    "n": 712,
+    "osservati": 2,
+    "presi": 0,
+    "mancati": 2,
+    "falsi_allarmi": 0,
+    "brier": 0.003
+   }
+  },
+  {
+   "stazione": "Monte Prata",
+   "tipo": "forecast",
+   "modello": "chmi_aladin_seamless",
+   "anticipo_h": "0-24",
+   "fonte": [
+    "vetta vicina (redentore)"
+   ],
+   "temperatura": {
+    "n": 621,
+    "bias": -0.21,
+    "mae": 1.2
+   },
+   "vento_10m": {
+    "n": 583,
+    "bias": -0.15,
+    "mae": 5.48
+   },
+   "vento>=30": {
+    "n": 583,
+    "osservati": 48,
+    "presi": 8,
+    "mancati": 40,
+    "falsi_allarmi": 1
+   },
+   "pioggia>=1mm/h": {
+    "n": 597,
+    "osservati": 2,
+    "presi": 0,
+    "mancati": 2,
+    "falsi_allarmi": 12
+   }
+  },
+  {
+   "stazione": "Monte Prata",
+   "tipo": "forecast",
+   "modello": "chmi_aladin_seamless",
+   "anticipo_h": "24-48",
+   "fonte": [
+    "vetta vicina (redentore)"
+   ],
+   "temperatura": {
+    "n": 595,
+    "bias": -0.29,
+    "mae": 1.26
+   },
+   "vento_10m": {
+    "n": 576,
+    "bias": -0.14,
+    "mae": 5.75
+   },
+   "vento>=30": {
+    "n": 576,
+    "osservati": 38,
+    "presi": 2,
+    "mancati": 36,
+    "falsi_allarmi": 0
+   },
+   "pioggia>=1mm/h": {
+    "n": 573,
+    "osservati": 2,
+    "presi": 1,
+    "mancati": 1,
+    "falsi_allarmi": 10
+   }
+  },
+  {
+   "stazione": "Monte Prata",
+   "tipo": "forecast",
+   "modello": "chmi_aladin_seamless",
+   "anticipo_h": "48-72",
+   "fonte": [
+    "vetta vicina (redentore)"
+   ],
+   "temperatura": {
+    "n": 230,
+    "bias": -0.46,
+    "mae": 1.31
+   },
+   "vento_10m": {
+    "n": 232,
+    "bias": -1.14,
+    "mae": 6.77
+   },
+   "vento>=30": {
+    "n": 232,
+    "osservati": 22,
+    "presi": 3,
+    "mancati": 19,
+    "falsi_allarmi": 3
+   },
+   "pioggia>=1mm/h": {
+    "n": 224,
+    "osservati": 1,
+    "presi": 0,
+    "mancati": 1,
+    "falsi_allarmi": 0
+   }
+  },
+  {
+   "stazione": "Monte Prata",
+   "tipo": "forecast",
+   "modello": "italia_meteo_arpae_icon_2i",
+   "anticipo_h": "0-24",
+   "fonte": [
+    "vetta vicina (redentore)"
+   ],
+   "temperatura": {
+    "n": 621,
+    "bias": 0.32,
+    "mae": 1.11
+   },
+   "vento_10m": {
+    "n": 583,
+    "bias": 1.91,
+    "mae": 6.44
+   },
+   "vento>=30": {
+    "n": 583,
+    "osservati": 48,
+    "presi": 15,
+    "mancati": 33,
+    "falsi_allarmi": 22
+   },
+   "pioggia>=1mm/h": {
+    "n": 597,
+    "osservati": 2,
+    "presi": 1,
+    "mancati": 1,
+    "falsi_allarmi": 9
+   }
+  },
+  {
+   "stazione": "Monte Prata",
+   "tipo": "forecast",
+   "modello": "italia_meteo_arpae_icon_2i",
+   "anticipo_h": "24-48",
+   "fonte": [
+    "vetta vicina (redentore)"
+   ],
+   "temperatura": {
+    "n": 595,
+    "bias": 0.14,
+    "mae": 1.14
+   },
+   "vento_10m": {
+    "n": 576,
+    "bias": 1.73,
+    "mae": 6.44
+   },
+   "vento>=30": {
+    "n": 576,
+    "osservati": 38,
+    "presi": 6,
+    "mancati": 32,
+    "falsi_allarmi": 21
+   },
+   "pioggia>=1mm/h": {
+    "n": 573,
+    "osservati": 2,
+    "presi": 0,
+    "mancati": 2,
+    "falsi_allarmi": 5
+   }
+  },
+  {
+   "stazione": "Monte Prata",
+   "tipo": "forecast",
+   "modello": "italia_meteo_arpae_icon_2i",
+   "anticipo_h": "48-72",
+   "fonte": [
+    "vetta vicina (redentore)"
+   ],
+   "temperatura": {
+    "n": 220,
+    "bias": -0.01,
+    "mae": 1.05
+   },
+   "vento_10m": {
+    "n": 221,
+    "bias": -0.1,
+    "mae": 6.45
+   },
+   "vento>=30": {
+    "n": 221,
+    "osservati": 22,
+    "presi": 2,
+    "mancati": 20,
+    "falsi_allarmi": 1
+   },
+   "pioggia>=1mm/h": {
+    "n": 215,
+    "osservati": 1,
+    "presi": 0,
+    "mancati": 1,
+    "falsi_allarmi": 2
+   }
+  }
+ ]
+}
